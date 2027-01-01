@@ -1,0 +1,28 @@
+# MESA build outputs (regenerate with ./mk)
+/star
+/make/*.o
+/make/*.mod
+/make/*.smod
+
+# MESA caches, restart files and pgstar frames
+/.mesa_temp_cache/
+/photos/
+/png/
+restart_photo
+
+# Duplicate of LOGS/gs98
+/modelo_GS98/LOGS/
+
+# LaTeX intermediates
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Python / OS
+__pycache__/
+*.pyc
+.DS_Store

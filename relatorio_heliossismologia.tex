@@ -1,0 +1,788 @@
+% =====================================================================
+%  Relatório (exemplo) — Heliossismologia com MESA e GYRE
+%  Laboratório de Astrofísica
+%
+%  Formato: duas colunas, A4, letra de 11 pt.
+%  Compilar:  pdflatex relatorio_heliossismologia.tex   (duas vezes)
+%             ou, no VS Code com o LaTeX Workshop, Ctrl+S.
+%  As figuras (.png) devem estar na mesma pasta que este ficheiro.
+%  Enquanto faltarem, aparece uma caixa com o nome do ficheiro.
+%  Texto a vermelho entre [ ] = por completar ou confirmar.
+% =====================================================================
+\documentclass[11pt,a4paper,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2cm,columnsep=0.7cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}            % vírgula decimal em modo matemático
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{adjustbox}         % encolhe uma tabela só se não couber
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\pendente}[1]{\textcolor{red}{[#1]}}
+\newcommand{\uHz}{\,\ensuremath{\mu}Hz}
+\newcommand{\Msun}{\ensuremath{M_\odot}}
+\newcommand{\Rsun}{\ensuremath{R_\odot}}
+\newcommand{\Lsun}{\ensuremath{L_\odot}}
+
+% Tabelas: letra pequena, colunas mais juntas, nunca mais largas do que a coluna.
+\newenvironment{tabela}[1][\columnwidth]%
+  {\footnotesize\setlength{\tabcolsep}{4pt}\begin{adjustbox}{max width=#1}}%
+  {\end{adjustbox}}
+
+% Caixa no lugar de uma figura que ainda não está na pasta.
+\newcommand{\imagem}[2]{%
+  \IfFileExists{#2}{\includegraphics[width=#1]{#2}}%
+  {\fbox{\parbox[c][3cm][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{\centering\ttfamily\footnotesize\detokenize{#2}}}}}
+
+% \figura{largura}{ficheiro}{legenda}{rótulo}: figura dentro de uma coluna.
+\newcommand{\figura}[4]{%
+  \begin{figure}[tbp]
+    \centering\imagem{#1}{#2}
+    \caption{#3}\label{#4}
+  \end{figure}}
+
+% \figuralarga{largura}{ficheiro}{legenda}{rótulo}: figura nas duas colunas.
+\newcommand{\figuralarga}[4]{%
+  \begin{figure*}[tp]
+    \centering\imagem{#1}{#2}
+    \caption{#3}\label{#4}
+  \end{figure*}}
+
+\title{Heliossismologia com MESA e GYRE: a grande separação do Sol
+       no modelo e nos dados do GOLF}
+\author{Filipe \pendente{apelido, número}\\[2pt]
+        \small Laboratório de Astrofísica}
+\date{\pendente{data de entrega}}
+
+\begin{document}
+
+\twocolumn[
+\begin{@twocolumnfalse}
+\maketitle
+\begin{abstract}
+\noindent
+A grande separação observada do Sol é $\Delta\nu = 135{,}22 \pm 0{,}37$\uHz,
+contra $137{,}06$\uHz\ no modelo escolhido ($+1{,}4\,\%$). Construíram-se dois
+modelos solares com o MESA (r26.04.1), com as composições de
+\citet{GS98} (GS98) e de \citet{A09} (A09), evoluídos até 4,57~Ga.
+O modelo GS98 reproduz melhor o perfil da velocidade do som inferido por
+\citet{Basu2009}: $\mathrm{rms}(\delta c/c) = 0{,}39\,\%$, contra $1{,}70\,\%$
+no A09. As frequências adiabáticas dos modos p ($\ell = 0$--3) do modelo GS98
+foram calculadas com o GYRE e comparadas com 183 dias de dados do GOLF/SOHO, a
+partir de ajustes de Lorentzianas a 33 picos. As frequências do modelo ficam
+$\sim 32$\uHz\ acima das observadas, o que atribuímos ao raio e à
+luminosidade do modelo não calibrado ($0{,}994\,\Rsun$, $0{,}923\,\Lsun$). Para
+testar esta hipótese, calibrou-se o modelo ajustando o hélio inicial e o
+parâmetro de mistura ($Y_0 = 0{,}279$, $\alpha_\mathrm{MLT} = 2{,}033$), até
+obter $L = 0{,}9993\,\Lsun$ e $R = 1{,}0009\,\Rsun$. No modelo calibrado,
+$\Delta\nu = 135{,}65$\uHz\ e as frequências coincidem com as do GOLF a
+$\pm 3$\uHz, o que confirma a hipótese. A diferença que resta depende da
+frequência e não de $\ell$, como esperado para os efeitos de superfície, e as
+pequenas separações continuam $\sim 5\,\%$ acima das observadas.
+\end{abstract}
+\vspace{1em}
+\end{@twocolumnfalse}
+]
+
+% ---------------------------------------------------------------------
+\section{Introdução e objetivos}
+
+O objetivo é prever a grande separação $\Delta\nu$ do Sol a partir de um
+modelo e compará-la com observações. O Sol oscila em milhões de modos
+acústicos (modos p), excitados pela convecção perto da superfície. Cada modo
+tem grau $\ell$, ordem azimutal $m$ e ordem radial $n$.
+
+Para $n \gg \ell$, a teoria assintótica prevê frequências quase igualmente
+espaçadas:
+\begin{gather}
+  \nu_{n,\ell} \simeq \Delta\nu \left(n + \frac{\ell}{2} + \varepsilon\right)
+  - \delta\nu_{n,\ell},
+  \label{eq:assintotica}\\
+  \Delta\nu = \left(2\int_0^R \frac{\mathrm{d}r}{c}\right)^{-1}.
+\end{gather}
+A grande separação $\Delta\nu$ é o inverso do dobro do tempo de travessia do
+som e é proporcional à raiz da densidade média,
+$\Delta\nu \propto \sqrt{M/R^3}$. As pequenas separações
+\begin{equation}
+  \delta\nu_{02} = \nu_{n,0} - \nu_{n-1,2},
+  \quad
+  \delta\nu_{13} = \nu_{n,1} - \nu_{n-1,3}
+\end{equation}
+dependem sobretudo do gradiente da velocidade do som no núcleo.
+
+Ferramentas usadas:
+\begin{itemize}
+  \item \textbf{MESA}, versão r26.04.1 \citep{MESA2011,MESA2023}: evolução do
+        modelo solar;
+  \item \textbf{GYRE} 8.1 \citep{GYRE}: frequências adiabáticas dos modos p do
+        modelo;
+  \item \textbf{GOLF}, a bordo do SOHO \citep{GOLF}: séries temporais da
+        velocidade da superfície solar integrada no disco.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Modelação solar com o MESA}
+
+Os dois modelos partem da pré-sequência principal com $1\,\Msun$ e evoluem até
+4,57~Ga, a idade do Sistema Solar datada pelos meteoritos mais antigos. Usou-se
+a pasta de projeto fornecida (\texttt{solar-mesa-24.08.1}), adaptada à versão
+r26.04.1 do MESA e com a rede nuclear \texttt{basic.net}. Os dois modelos só
+diferem na composição química e nas tabelas de opacidade
+(Tabela~\ref{tab:inlist}).
+
+\begin{table}[tbp]
+  \centering
+  \caption{Parâmetros dos dois modelos no \texttt{inlist\_project}.}
+  \label{tab:inlist}
+  \begin{tabela}
+  \begin{tabular}{lll}
+    \toprule
+    Parâmetro & GS98 & A09 \\
+    \midrule
+    \texttt{initial\_mass} [\Msun] & 1,0 & 1,0 \\
+    \texttt{initial\_y} & 0,27 & 0,27 \\
+    \texttt{initial\_z} & 0,020 & 0,015 \\
+    \texttt{initial\_zfracs} & 3 (GS98) & 6 (AGSS09) \\
+    \texttt{kap\_file\_prefix} & \texttt{OP\_gs98} & \begin{tabular}[t]{@{}l@{}}\texttt{OP\_a09\_nans\_}\\\texttt{removed\_by\_hand}\end{tabular} \\
+    \texttt{kap\_lowT\_prefix} & \texttt{lowT\_fa05\_gs98} & \texttt{lowT\_fa05\_a09p} \\
+    \texttt{max\_age} [anos] & $4{,}57\times10^{9}$ & $4{,}57\times10^{9}$ \\
+    \texttt{log\_directory} & \texttt{LOGS/gs98} & \texttt{LOGS/a09} \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+$Y$ e $Z$ são frações de massa \emph{iniciais}. O $Z$ do modelo A09 é mais
+baixo porque a razão $Z/X$ à superfície de \citet{A09} é 0,0181, contra 0,0231
+em GS98. Manteve-se o mesmo $Y$ nos dois modelos, para que a única diferença
+seja a composição dos metais.
+\pendente{Justificar aqui os valores de $Y$ e $Z$ com uma referência, por
+exemplo um modelo solar padrão como \citealp{BSB05}.}
+
+O MESA guarda o \texttt{history.data} (uma linha por passo de tempo) e os
+\texttt{profile*.data} (estrutura interna em momentos escolhidos). O modelo
+final de cada composição é também gravado no formato do GYRE
+(\texttt{solar.mesa}). Os dois modelos pararam pelo critério \texttt{max\_age},
+nos modelos 213 (GS98) e 217 (A09).
+
+% ---------------------------------------------------------------------
+\section{Escolha do modelo}
+
+Escolheu-se o modelo GS98: a sua velocidade do som difere das observações
+4 vezes menos do que a do A09, e o seu raio está mais perto de \Rsun.
+
+\subsection{Parâmetros globais aos 4,57 Ga}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Parâmetros globais finais dos modelos e do Sol. Para o Sol, $Y$ é o
+  valor heliossismológico e $Z/X$ o de cada composição (GS98 / A09).}
+  \label{tab:globais}
+  \begin{tabela}
+  \begin{tabular}{llll}
+    \toprule
+    Grandeza & GS98 & A09 & Sol \\
+    \midrule
+    $L/\Lsun$ & 0,923 ($-7{,}7\,\%$) & 1,066 ($+6{,}6\,\%$) & 1 \\
+    $R/\Rsun$ & 0,994 ($-0{,}6\,\%$) & 1,023 ($+2{,}3\,\%$) & 1 \\
+    $T_\mathrm{eff}$ [K] & 5674 ($-98$) & 5799 ($+27$) & 5772 \\
+    $X_\mathrm{sup}$ & 0,710 & 0,715 & \\
+    $Y_\mathrm{sup}$ & 0,270 & 0,270 & $\approx 0{,}25$ \\
+    $(Z/X)_\mathrm{sup}$ & 0,028 & 0,021 & 0,0231 / 0,0181 \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+Nenhum modelo está calibrado (Tabela~\ref{tab:globais}): o GS98 é pouco
+luminoso e o A09 demasiado luminoso, com erros de luminosidade semelhantes mas
+de sinal oposto. $Y$ e $Z$ à superfície são iguais aos iniciais, porque os
+modelos não incluem difusão (assentamento gravitacional). O $Z/X$ dos dois
+modelos fica acima dos valores espectroscópicos.
+
+\subsection{Perfil da velocidade do som}
+
+Comparou-se a velocidade do som do último perfil de cada modelo com a inversão
+heliossismológica de \citet{Basu2009}, 37 pontos entre $r/R = 0{,}062$ e
+$0{,}957$. O modelo foi interpolado nos raios das observações, usando o raio
+fracionário de cada modelo ($r/R_\mathrm{modelo}$), e calculou-se
+\begin{equation}
+  \frac{\delta c}{c} = \frac{c_\mathrm{obs} - c_\mathrm{modelo}}{c_\mathrm{modelo}}.
+\end{equation}
+
+\figura{\columnwidth}{delta_c.png}{Diferença relativa da velocidade do som
+$\delta c/c$ entre a inversão de \citet{Basu2009} e os modelos GS98 e A09. A
+linha a ponteado marca a base da zona convectiva ($r/R = 0{,}713$).}{fig:deltac}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Desvios da velocidade do som em relação a \citet{Basu2009}.}
+  \label{tab:deltac}
+  \begin{tabela}
+  \begin{tabular}{lll}
+    \toprule
+     & GS98 & A09 \\
+    \midrule
+    $\mathrm{rms}(\delta c/c)$ & $0{,}39\,\%$ & $1{,}70\,\%$ \\
+    $\max|\delta c/c|$ & $0{,}69\,\%$ ($r/R = 0{,}957$) & $3{,}39\,\%$ ($r/R = 0{,}658$) \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Abaixo da zona convectiva:} o A09 sobe até $+3{,}4\,\%$ em
+        $r/R \approx 0{,}66$, logo abaixo da base da zona convectiva
+        ($r/R = 0{,}713$; \citealp{BasuAntia1997}). É o chamado problema da
+        abundância solar: menos metais dão menos opacidade, e a zona convectiva
+        fica menos profunda. O GS98 fica entre $-0{,}1\,\%$ e $-0{,}3\,\%$ em
+        toda a zona radiativa.
+  \item \textbf{Na zona convectiva:} os dois modelos têm um desvio quase
+        constante, $-0{,}7\,\%$ (GS98) e $+0{,}8\,\%$ (A09). Como
+        $c^2 \propto GM/R$ para a mesma fração do raio, um modelo mais pequeno
+        tem $c$ maior, e um maior tem $c$ menor. A estimativa
+        $\delta c/c \approx \tfrac12\,\delta R/R$ dá $-0{,}3\,\%$ e
+        $+1{,}2\,\%$, com o mesmo sinal e a mesma ordem de grandeza.
+  \item \textbf{No núcleo} ($r/R < 0{,}2$): o A09 fica em $\approx -0{,}5\,\%$
+        e o GS98 perto de zero.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Frequências teóricas com o GYRE}
+
+O modelo GS98 tem $\Delta\nu = 137{,}06$\uHz\ no ajuste assintótico,
+praticamente igual para todos os graus. O GYRE~8.1 resolveu as equações das
+oscilações adiabáticas linearizadas sobre o ficheiro \texttt{solar.mesa}, para
+$\ell = 0$--3, entre $\sim 260$ e $\sim 8000$\uHz.
+
+Dos modos encontrados, 217 são modos p puros ($n_g = 0$). Excluíram-se 7 modos
+g ou mistos, de $\ell = 2$ e 3 e baixa frequência, que o GOLF não observa. A
+ordem radial usada é $n_{pg}$, porque em $\ell = 1$ o GYRE segue a
+classificação de Takata ($n_{pg} = n_p + 1$), que corresponde à numeração
+habitual dos modos solares.
+
+\figura{0.75\columnwidth}{freq_vs_l.png}{Frequências dos modos p do modelo
+GS98 em função do grau $\ell$. A faixa sombreada marca a janela
+2000--4000\uHz.}{fig:freql}
+
+\figura{0.8\columnwidth}{echelle.png}{Diagrama \'echelle das frequências do
+modelo GS98 ($\nu$ módulo $\Delta\nu$).}{fig:echellemod}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Separações do modelo GS98 na janela 2000--4000\uHz.}
+  \label{tab:gyre}
+  \begin{tabela}
+  \begin{tabular}{ll}
+    \toprule
+    Grandeza & Modelo \\
+    \midrule
+    $\Delta\nu$ médio, $\ell = 0$ [\uHz] & 137,01 \\
+    $\Delta\nu$ médio, $\ell = 1$ [\uHz] & 137,12 \\
+    $\Delta\nu$ médio, $\ell = 2$ [\uHz] & 137,30 \\
+    $\Delta\nu$ médio, $\ell = 3$ [\uHz] & 137,56 \\
+    $\Delta\nu$, ajuste assintótico [\uHz] & 137,06 \\
+    $\varepsilon$ & 1,314 \\
+    $\delta\nu_{02}$ [\uHz] & 9,81 \\
+    $\delta\nu_{13}$ [\uHz] & 17,13 \\
+    \texttt{delta\_nu} do MESA [\uHz] & 142,93 \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+Os modos de cada $\ell$ estão igualmente espaçados e alinham-se em colunas no
+diagrama \'echelle (Figura~\ref{fig:echellemod}), como prevê a teoria
+assintótica (Tabela~\ref{tab:gyre}). O \texttt{delta\_nu} do MESA é mais alto
+porque é uma estimativa global, e não o espaçamento das frequências reais
+perto de $\nu_\mathrm{max}$.
+\pendente{Confirmar na documentação do MESA como é calculado.}
+
+Acima de $\sim 4700$\uHz\ o espaçamento muda: esses modos estão acima da
+frequência de corte acústica e não estão aprisionados, por isso não foram
+usados.
+
+% ---------------------------------------------------------------------
+\section{Dados do GOLF}
+
+Usou-se a série \texttt{calib1\_pm1}: a calibração 1 não tem as tendências
+lentas que aparecem nas duas séries da calibração 2.
+
+\subsection{As quatro séries}
+
+Os dados cobrem 183 dias, de 11 de abril a 10 de outubro de 1996, com 790\,560
+pontos de velocidade amostrados a cada 20~s. Existem duas séries por
+fotomultiplicador (pm1, pm2): uma calibrada pelo grupo de Paris (calib1,
+modulação magnética) e outra pelo de Los Angeles (calib2, modelo da resposta
+fotométrica).
+
+\figura{\columnwidth}{golf_series.png}{As quatro séries temporais de
+velocidade do GOLF (1996-04-11 a 1996-10-10).}{fig:series}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Estatísticas das quatro séries do GOLF.
+  \pendente{Confirmar no readme as unidades da velocidade.}}
+  \label{tab:series}
+  \begin{tabela}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Série & Média & Desvio & Mín. & Máx. & Nulos \\
+    \midrule
+    calib1\_pm1 & $-0{,}007$ & 1,445 & $-5{,}83$ & 5,82 & 109 \\
+    calib1\_pm2 & $0{,}004$ & 1,381 & $-5{,}52$ & 5,52 & 109 \\
+    calib2\_pm1 & $-0{,}269$ & 3,491 & $-13{,}46$ & 13,88 & 0 \\
+    calib2\_pm2 & $0{,}129$ & 3,969 & $-14{,}32$ & 15,39 & 0 \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{calib2:} variações lentas de até $\pm 10$, em escalas de dias a
+        semanas (por exemplo, perto dos dias 10, 90 e 150). São iguais em pm1 e
+        pm2, por isso vêm do método de calibração (efeitos orbitais ou térmicos
+        mal corrigidos) e não do detetor. Explicam o desvio padrão
+        $\sim 2{,}5$ vezes maior.
+  \item \textbf{calib1:} séries planas e estáveis, com amplitude semelhante nos
+        dois detetores. Os 109 valores nulos ocupam as mesmas posições em pm1 e
+        pm2, o que indica pequenas falhas de dados ($0{,}014\,\%$ dos pontos).
+  \item \textbf{pm1 ou pm2:} com a mesma calibração, os dois detetores são
+        praticamente equivalentes. \pendente{Justificar a escolha de pm1, por
+        exemplo comparando a relação sinal/ruído nos dois espectros.}
+\end{itemize}
+
+\subsection{Espectro de potência}
+
+Calculou-se a densidade espectral de potência com uma FFT da série inteira,
+depois de lhe retirar a média. A resolução em frequência é
+$1/T = 0{,}0632$\uHz\ e a frequência de Nyquist é 25\,000\uHz.
+
+\figura{\columnwidth}{golf_espectro_calib1_pm1.png}{Espectro de potência da
+série \texttt{calib1\_pm1} entre 0 e 6000\uHz\ (escala
+logarítmica).}{fig:espectro}
+
+\figuralarga{0.8\textwidth}{golf_espectro_zoom_calib1_pm1.png}{Espectro entre
+2000 e 4000\uHz, com as frequências do modelo GS98 sobrepostas (cores por
+$\ell$).}{fig:zoom}
+
+O espectro mostra um pente de picos entre $\sim 2000$ e $\sim 4500$\uHz, os
+modos p de 5 minutos, com o pico mais alto em 3097,9\uHz\
+($\ell = 1$, $n = 21$). Perto de $f \approx 0$, a potência cresce muito: aí
+entram as variações lentas da velocidade (granulação e supergranulação,
+atividade e rotação solares) e os restos instrumentais e orbitais da
+calibração. Períodos de horas a dias correspondem a frequências de 0,1 a
+$\sim 100$\uHz, muito abaixo dos modos p (períodos de $\sim 5$~min, ou
+$\sim 3000$\uHz). \pendente{Desenvolver esta resposta à pergunta 3b do guião.}
+
+% ---------------------------------------------------------------------
+\section{Identificação dos modos e ajuste de Lorentzianas}
+
+Identificaram-se e ajustaram-se 33 modos entre 2486 e 3777\uHz: 10 de
+$\ell = 0$, 10 de $\ell = 1$, 10 de $\ell = 2$ e 3 de $\ell = 3$
+(Tabela~\ref{tab:lorentz}).
+
+\paragraph{Identificação.} As frequências do modelo ficam $\sim 30$\uHz\
+acima dos picos (Figura~\ref{fig:zoom}), por isso a identificação seguiu o
+padrão dos picos e não a linha do modelo mais próxima:
+\begin{itemize}
+  \item os picos repetem-se a cada $\sim 135$\uHz;
+  \item $\ell = 0$ e $\ell = 2$ formam pares, com $\ell = 2$ cerca de 9\uHz\
+        abaixo, e $\nu_{n,2} \approx \nu_{n+1,0} - \delta\nu_{02}$;
+  \item $\ell = 1$ fica a meio caminho entre dois $\ell = 0$ e é o modo mais
+        forte no GOLF;
+  \item $\ell = 3$, fraco, fica $\sim 16$\uHz\ abaixo do $\ell = 1$
+        correspondente.
+\end{itemize}
+A numeração $n$ coincide com a do modelo, porque a diferença
+$\nu_\mathrm{obs} - \nu_\mathrm{modelo}$ é a mesma ($\sim -32$\uHz) para todos
+os $\ell$.
+
+\paragraph{Ajuste.} Em cada pico ajustou-se, por mínimos quadrados, a
+Lorentziana do guião com área $A$ e um fundo constante $B$, numa janela de
+$\pm 4$\uHz:
+\begin{equation}
+  P(\nu) = \frac{A}{\pi}\,\frac{\Gamma/2}{(\nu-\nu_0)^2 + (\Gamma/2)^2} + B.
+\end{equation}
+O espectro foi suavizado em $\sim 0{,}5$\uHz\ (8 pontos) antes do ajuste,
+porque o espectro bruto tem picos de ruído muito estreitos que desviam o
+ajuste.
+
+\figuralarga{0.85\textwidth}{lorentz_ajustes_calib1_pm1.png}{Ajustes de
+Lorentzianas aos 33 picos identificados (espectro suavizado a cinzento, ajuste
+a cor).}{fig:lorentz}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Frequências observadas: centro $\nu_0$, erro e largura $\Gamma$ de
+  cada modo ajustado (\uHz).}
+  \label{tab:lorentz}
+  \begin{tabela}
+  \begin{tabular}{rrrrr}
+    \toprule
+    $\ell$ & $n$ & $\nu_0$ & Erro & $\Gamma$ \\
+    \midrule
+    0 & 17 & 2496,132 & 0,013 & 0,99 \\
+    0 & 18 & 2629,880 & 0,017 & 1,42 \\
+    0 & 19 & 2764,246 & 0,016 & 1,54 \\
+    0 & 20 & 2898,919 & 0,009 & 0,99 \\
+    0 & 21 & 3033,638 & 0,006 & 0,47 \\
+    0 & 22 & 3168,702 & 0,013 & 0,97 \\
+    0 & 23 & 3303,026 & 0,036 & 1,62 \\
+    0 & 24 & 3438,778 & 0,038 & 2,51 \\
+    0 & 25 & 3575,258 & 0,022 & 0,62 \\
+    0 & 26 & 3712,060 & 0,027 & 0,27 \\
+    \midrule
+    1 & 17 & 2559,359 & 0,017 & 1,46 \\
+    1 & 18 & 2693,553 & 0,033 & 1,47 \\
+    1 & 19 & 2828,234 & 0,018 & 1,08 \\
+    1 & 20 & 2963,859 & 0,014 & 0,75 \\
+    1 & 21 & 3098,065 & 0,020 & 1,40 \\
+    1 & 22 & 3233,426 & 0,031 & 1,57 \\
+    1 & 23 & 3368,832 & 0,021 & 1,48 \\
+    1 & 24 & 3503,760 & 0,019 & 0,83 \\
+    1 & 25 & 3640,607 & 0,021 & 0,64 \\
+    1 & 26 & 3777,061 & 0,029 & 0,53 \\
+    \midrule
+    2 & 16 & 2485,887 & 0,050 & 2,50 \\
+    2 & 17 & 2619,796 & 0,052 & 2,74 \\
+    2 & 18 & 2755,252 & 0,034 & 0,86 \\
+    2 & 19 & 2889,971 & 0,042 & 1,92 \\
+    2 & 20 & 3024,216 & 0,038 & 1,79 \\
+    2 & 21 & 3159,681 & 0,067 & 3,02 \\
+    2 & 22 & 3295,175 & 0,049 & 3,02 \\
+    2 & 23 & 3431,030 & 0,039 & 2,57 \\
+    2 & 24 & 3567,055 & 0,072 & 2,02 \\
+    2 & 25 & 3703,002 & 0,132 & 5,94 \\
+    \midrule
+    3 & 19 & 2948,355 & 0,039 & 0,55 \\
+    3 & 20 & 3081,539 & 0,023 & 1,07 \\
+    3 & 21 & 3218,256 & 0,077 & 3,71 \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Separações observadas a partir das frequências ajustadas.}
+  \label{tab:sepobs}
+  \begin{tabela}
+  \begin{tabular}{ll}
+    \toprule
+    Grandeza & GOLF \\
+    \midrule
+    $\Delta\nu$, $\ell = 0$ (10 modos) [\uHz] & $135{,}04 \pm 0{,}15$ \\
+    $\Delta\nu$, $\ell = 1$ (10 modos) [\uHz] & $135{,}25 \pm 0{,}11$ \\
+    $\Delta\nu$, $\ell = 2$ (10 modos) [\uHz] & $135{,}24 \pm 0{,}11$ \\
+    $\Delta\nu$, $\ell = 3$ (3 modos) [\uHz] & $134{,}95 \pm 1{,}02$ \\
+    $\Delta\nu$, ajuste assintótico [\uHz] & $135{,}22 \pm 0{,}37$ \\
+    $\varepsilon$ & 1,401 \\
+    $\delta\nu_{02}$ (10 pares) [\uHz] & 8,96 \\
+    $\delta\nu_{13}$ (3 pares) [\uHz] & 15,73 \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+\paragraph{Separações.} Para cada $\ell$, $\Delta\nu$ é o declive de
+$\nu_0$ em função de $n$; o ajuste assintótico usa a
+equação~\eqref{eq:assintotica} com todos os $\ell$ (Tabela~\ref{tab:sepobs}).
+
+\paragraph{Limitações.} Os erros de $\nu_0$ estão subestimados, porque a
+suavização torna os pontos correlacionados; um ajuste por máxima
+verosimilhança ao espectro bruto daria erros mais realistas. Nos modos
+$\ell \geq 1$, a rotação desdobra cada pico em componentes $m$ separadas por
+$\sim 0{,}4$\uHz, que uma só Lorentziana não separa; isto alarga sobretudo os
+$\ell = 2$. Os ajustes de $\ell = 2$, $n = 25$ ($\Gamma = 5{,}9$\uHz), de
+$\ell = 0$, $n = 26$ ($\Gamma = 0{,}27$\uHz) e dos $\ell = 3$ são menos
+fiáveis, por terem baixa relação sinal/ruído.
+
+Perto de $\nu_\mathrm{max}$, as larguras $\Gamma \approx 1$--$1{,}5$\uHz\
+correspondem a tempos de vida $\tau = 1/(\pi\Gamma) \approx 2{,}5$--$3{,}7$
+dias.
+
+% ---------------------------------------------------------------------
+\section{Comparação entre o modelo e as observações}
+\label{sec:comparacao}
+
+O modelo GS98 sobrestima $\Delta\nu$ em $1{,}4\,\%$ e as frequências
+individuais em $\sim 32$\uHz\ (Tabela~\ref{tab:comparacao}). A maior parte da
+diferença deve vir do raio do modelo, e o resto dos efeitos de superfície.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Separações observadas (GOLF) e do modelo GS98.}
+  \label{tab:comparacao}
+  \begin{tabela}
+  \begin{tabular}{llll}
+    \toprule
+    Grandeza & GOLF & Modelo & Diferença \\
+    \midrule
+    $\Delta\nu$ [\uHz] & $135{,}22 \pm 0{,}37$ & 137,06 & $+1{,}4\,\%$ \\
+    $\varepsilon$ & 1,401 & 1,314 & $-0{,}087$ \\
+    $\delta\nu_{02}$ [\uHz] & 8,96 & 9,81 & $+9\,\%$ \\
+    $\delta\nu_{13}$ [\uHz] & 15,73 & 17,13 & $+9\,\%$ \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+\figuralarga{0.8\textwidth}{obs_vs_modelo_calib1_pm1.png}{Esquerda: diferença
+$\nu_\mathrm{obs} - \nu_\mathrm{modelo}$ para cada modo. Direita: diagrama
+\'echelle com as frequências do GOLF (círculos) e do modelo
+(cruzes).}{fig:obsmod}
+
+Para o mesmo $\ell$ e $n$, $\nu_\mathrm{obs} - \nu_\mathrm{modelo}$ vale em
+média $-32{,}1$\uHz\ ($\ell = 0$), $-32{,}9$\uHz\ ($\ell = 1$),
+$-31{,}6$\uHz\ ($\ell = 2$) e $-30{,}7$\uHz\ ($\ell = 3$). A diferença vai de
+$-24$\uHz\ a 2500\uHz\ até $-42$\uHz\ a 3750\uHz\
+(Figura~\ref{fig:obsmod}).
+
+\subsection{O raio do modelo}
+
+Para uma estrela com a mesma estrutura, $\nu \propto \Delta\nu \propto
+\sqrt{GM/R^3}$. Com $R = 0{,}994\,\Rsun$, isto dá um fator
+$(0{,}994)^{-3/2} \approx 1{,}009$: o modelo deve ter frequências
+$\sim 0{,}9\,\%$ mais altas, ou seja $\sim 27$\uHz\ a 3000\uHz. Isto explica a
+maior parte da diferença de $-32$\uHz.
+
+\textbf{Hipótese:} a diferença deve-se sobretudo ao raio (e à luminosidade)
+do modelo não calibrado. Multiplicar as frequências do modelo por
+$(R_\mathrm{modelo}/\Rsun)^{3/2} \approx 0{,}991$ daria
+$\Delta\nu \approx 135{,}8$\uHz. O teste direto é construir um modelo com
+$R = \Rsun$ e $L = \Lsun$, o que se faz na Secção~\ref{sec:calib}.
+
+\subsection{Efeitos de superfície}
+
+O que sobra da diferença é quase igual para todos os $\ell$ e cresce em módulo
+com a frequência. É a assinatura dos efeitos de superfície: a camada exterior
+está mal representada (convecção 1D pela teoria do comprimento de mistura,
+atmosfera simplificada, oscilações tratadas como adiabáticas). Os modos de alta
+frequência são mais afetados porque se refletem mais perto da superfície. A
+diferença em $\varepsilon$, que depende sobretudo das camadas exteriores, tem a
+mesma origem.
+
+\subsection{Estrutura do núcleo}
+
+As pequenas separações do modelo são $\sim 9\,\%$ mais altas. Como dependem do
+gradiente da velocidade do som perto do centro e pouco da superfície ou do
+raio, indicam que o núcleo do modelo difere do solar. Causas prováveis: a
+ausência de difusão (o hélio não assenta, o que muda o perfil de composição
+central) e $Y$ e $Z$ iniciais não calibrados (ver Secção~\ref{sec:calib}).
+
+% ---------------------------------------------------------------------
+\section{Calibração do modelo solar}
+\label{sec:calib}
+
+Calibrar o modelo GS98 para $L = \Lsun$ e $R = \Rsun$ aos 4,57~Ga reduz a
+diferença entre as frequências do modelo e as do GOLF de $\sim -32$\uHz\ para
+$\pm 3$\uHz, e $\Delta\nu$ de 137,06 para 135,65\uHz. Isto confirma a hipótese
+da Secção~\ref{sec:comparacao}.
+
+\subsection{Método}
+
+Ajustaram-se dois parâmetros, mantendo $Z_0 = 0{,}02$ e a mistura GS98:
+\begin{itemize}
+  \item \textbf{hélio inicial $Y_0$}, que controla sobretudo a luminosidade:
+        mais hélio aumenta o peso molecular médio $\mu$, e o núcleo tem de
+        ficar mais quente e denso para manter o equilíbrio, o que aumenta $L$;
+  \item \textbf{parâmetro de mistura $\alpha_\mathrm{MLT}$}, que controla
+        sobretudo o raio: uma convecção mais eficiente a transportar energia
+        torna a estrela mais compacta.
+\end{itemize}
+
+Correram-se duas corridas de sensibilidade em torno do modelo original
+($\alpha_\mathrm{MLT} = 1{,}91$, $Y_0 = 0{,}27$), mudando um parâmetro de cada
+vez. Um ajuste linear de $L$ e $R$ em função de $(Y_0, \alpha_\mathrm{MLT})$
+dá a matriz das derivadas $J$, e a correção seguinte resolve (método de
+Newton)
+\begin{gather}
+  J \begin{pmatrix} \Delta Y_0 \\ \Delta\alpha_\mathrm{MLT} \end{pmatrix}
+  = \begin{pmatrix} 1 - L/\Lsun \\ 1 - R/\Rsun \end{pmatrix},\\
+  J = \begin{pmatrix}
+        \partial L/\partial Y_0 & \partial L/\partial \alpha \\
+        \partial R/\partial Y_0 & \partial R/\partial \alpha
+      \end{pmatrix}.
+\end{gather}
+Considerou-se o modelo calibrado quando $|L/\Lsun - 1| < 0{,}5\,\%$ e
+$|R/\Rsun - 1| < 0{,}2\,\%$. Cada corrida do MESA demorou $\sim 1$--2 minutos,
+sem as janelas do pgstar.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Corridas da calibração, aos 4,57~Ga.}
+  \label{tab:calib}
+  \begin{tabela}
+  \begin{tabular}{llllll}
+    \toprule
+    $\alpha_\mathrm{MLT}$ & $Y_0$ & $L/\Lsun$ & $R/\Rsun$ & $T_\mathrm{eff}$ [K] & Notas \\
+    \midrule
+    1,910 & 0,270 & 0,9228 & 0,9941 & 5674 & original \\
+    1,810 & 0,270 & 0,9201 & 1,0046 & 5640 & sensibilidade \\
+    1,910 & 0,280 & 1,0049 & 1,0150 & 5736 & sensibilidade \\
+    2,033 & 0,279 & 0,9993 & 1,0009 & 5769 & \textbf{calibrado} \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+\figura{\columnwidth}{calib.png}{Luminosidade e raio aos 4,57~Ga em cada
+corrida da calibração. A faixa verde marca a tolerância.}{fig:calib}
+
+A previsão de Newton acertou à primeira (Tabela~\ref{tab:calib},
+Figura~\ref{fig:calib}). As derivadas estimadas são:
+\begin{gather}
+  \frac{\partial L}{\partial Y_0} \approx 8{,}2, \quad
+  \frac{\partial L}{\partial \alpha} \approx 0{,}02, \nonumber\\
+  \frac{\partial R}{\partial Y_0} \approx 2{,}1, \quad
+  \frac{\partial R}{\partial \alpha} \approx -0{,}10,
+\end{gather}
+em unidades solares. Um aumento de 0,01 em $Y_0$ sobe $L$ cerca de $8\,\%$ e
+$R$ cerca de $2\,\%$; um aumento de 0,1 em $\alpha_\mathrm{MLT}$ baixa $R$
+cerca de $1\,\%$ e quase não altera $L$. Por isso, corrigir $L$ exigiu mais
+hélio, que fez crescer o raio, e foi preciso \emph{aumentar}
+$\alpha_\mathrm{MLT}$ para o compensar. A temperatura efetiva do modelo
+calibrado (5769~K) fica a 3~K da solar sem ter sido ajustada, como exige
+$L = 4\pi R^2 \sigma T_\mathrm{eff}^4$.
+
+\subsection{Resultados}
+
+Correu-se o GYRE sobre o modelo calibrado e repetiu-se toda a análise
+(Tabela~\ref{tab:antesdepois}).
+
+\begin{table}[tbp]
+  \centering
+  \caption{GOLF e modelo GS98 antes e depois da calibração.}
+  \label{tab:antesdepois}
+  \begin{tabela}
+  \begin{tabular}{llll}
+    \toprule
+    Grandeza & GOLF & Original & Calibrado \\
+    \midrule
+    $\Delta\nu$ [\uHz] & $135{,}22 \pm 0{,}37$ & 137,06 & 135,65 \\
+    $\langle\nu_\mathrm{obs} - \nu_\mathrm{mod}\rangle$ [\uHz] & & $\approx -32$ & $\approx 0$ ($\pm 3$) \\
+    $\varepsilon$ & 1,401 & 1,314 & 1,319 \\
+    $\delta\nu_{02}$ [\uHz] & 8,96 & 9,81 & 9,37 \\
+    $\delta\nu_{13}$ [\uHz] & 15,73 & 17,13 & 16,69 \\
+    $\mathrm{rms}(\delta c/c)$ & & $0{,}39\,\%$ & $0{,}22\,\%$ \\
+    \bottomrule
+  \end{tabular}
+  \end{tabela}
+\end{table}
+
+\figuralarga{0.8\textwidth}{obs_vs_modelo_calibrado.png}{Modelo calibrado.
+Esquerda: $\nu_\mathrm{obs} - \nu_\mathrm{modelo}$ para cada modo. Direita:
+diagrama \'echelle com as frequências do GOLF (círculos) e do modelo
+calibrado (cruzes).}{fig:obsmodcalib}
+
+\figura{\columnwidth}{delta_c_calibrado.png}{$\delta c/c$ em relação a
+\citet{Basu2009} para o modelo GS98 original, o GS98 calibrado e o
+A09.}{fig:deltaccalib}
+
+\begin{itemize}
+  \item \textbf{Frequências e $\Delta\nu$.} A diferença média
+        $\nu_\mathrm{obs} - \nu_\mathrm{modelo}$ passa de $\sim -32$\uHz\ para
+        menos de 0,5\uHz\ em $\ell = 0$--2, e $\Delta\nu$ fica a 0,43\uHz\ do
+        valor observado. No diagrama \'echelle (Figura~\ref{fig:obsmodcalib})
+        as cruzes do modelo caem quase em cima dos modos observados. Quase toda
+        a diferença inicial vinha, portanto, do raio e da luminosidade do
+        modelo.
+  \item \textbf{Diferença residual.} A diferença que resta desce de forma
+        regular, de $\sim +2{,}5$\uHz\ a 2500\uHz\ para $\sim -2{,}5$\uHz\ a
+        3750\uHz, e é a mesma para todos os $\ell$. Uma diferença que depende
+        da frequência mas não do grau vem das camadas perto da superfície,
+        onde todos os modos de baixo grau se propagam quase na vertical: são
+        os efeitos de superfície. O $\varepsilon$, que depende sobretudo dessas
+        camadas, quase não muda com a calibração. Parte do efeito de superfície
+        pode ter sido absorvida pelo ajuste de $\alpha_\mathrm{MLT}$, que também
+        altera a estrutura da camada convectiva exterior.
+  \item \textbf{Pequenas separações.} A diferença desce de $\sim 9\,\%$ para
+        $\sim 5\,\%$ ($\delta\nu_{02}$) e $\sim 6\,\%$ ($\delta\nu_{13}$). Como
+        dependem do núcleo, que a calibração pouco altera, o que falta deve vir
+        da estrutura central, provavelmente da ausência de difusão.
+  \item \textbf{Velocidade do som.} O rms de $\delta c/c$ desce de $0{,}39\,\%$
+        para $0{,}22\,\%$ (Figura~\ref{fig:deltaccalib}), sem que a velocidade
+        do som tenha entrado na calibração: é uma verificação independente. O
+        maior desvio ($+0{,}35\,\%$) fica logo abaixo da base da zona
+        convectiva, em $r/R \approx 0{,}66$. Na zona convectiva resta um desvio
+        de $\approx -0{,}27\,\%$, que o raio já não explica; uma causa possível
+        é o hélio à superfície ($Y = 0{,}279$ no modelo, contra $\approx 0{,}25$
+        no Sol), que altera a velocidade do som na zona de ionização do hélio.
+        \pendente{Confirmar esta interpretação.}
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Conclusões e trabalho futuro}
+
+Um modelo solar GS98 calibrado reproduz a grande separação do Sol a
+$0{,}3\,\%$ ($135{,}65$ contra $135{,}22 \pm 0{,}37$\uHz) e as frequências
+individuais do GOLF a $\pm 3$\uHz.
+
+\begin{itemize}
+  \item A composição GS98 reproduz a velocidade do som solar 4 vezes melhor do
+        que a A09; o desvio do A09 concentra-se abaixo da base da zona
+        convectiva.
+  \item O espectro do GOLF mostra os modos p de $\ell = 0$--3 entre
+        $\sim 2000$ e $\sim 4500$\uHz, com o padrão assintótico esperado.
+  \item No modelo não calibrado, as frequências ficam $\sim 32$\uHz\ acima das
+        observadas. A calibração de $Y_0$ e $\alpha_\mathrm{MLT}$ mostrou que
+        quase toda esta diferença vinha do raio e da luminosidade do modelo.
+  \item A diferença residual depende da frequência e não de $\ell$, como
+        esperado para os efeitos de superfície.
+  \item As pequenas separações continuam $\sim 5\,\%$ acima das observadas, o
+        que indica diferenças no núcleo que a calibração não corrige.
+\end{itemize}
+
+Com mais tempo, o modelo melhorava assim:
+\begin{enumerate}
+  \item incluir difusão e assentamento gravitacional, para testar se aproxima
+        as pequenas separações e o $Y$ à superfície ($\sim 0{,}25$) dos valores
+        observados;
+  \item calibrar também $Z_0$, para reproduzir o $Z/X$ observado à superfície;
+  \item corrigir os efeitos de superfície nas frequências, por exemplo com a
+        correção de \citet{Kjeldsen2008} ou de \citet{BallGizon2014};
+  \item ajustar os modos por máxima verosimilhança e incluir o desdobramento
+        rotacional nos modos $\ell \geq 1$.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+% Referências escritas de memória: confirmar volume e páginas no ADS.
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1pt}
+\bibitem[Asplund et~al.(2009)]{A09}
+  Asplund, M., Grevesse, N., Sauval, A.~J., Scott, P. 2009, ARA\&A, 47, 481
+\bibitem[Bahcall et~al.(2005)]{BSB05}
+  Bahcall, J.~N., Serenelli, A.~M., Basu, S. 2005, ApJ, 621, L85
+\bibitem[Ball \& Gizon(2014)]{BallGizon2014}
+  Ball, W.~H., Gizon, L. 2014, A\&A, 568, A123
+\bibitem[Basu \& Antia(1997)]{BasuAntia1997}
+  Basu, S., Antia, H.~M. 1997, MNRAS, 287, 189
+\bibitem[Basu et~al.(2009)]{Basu2009}
+  Basu, S., Chaplin, W.~J., Elsworth, Y., New, R., Serenelli, A.~M. 2009,
+  ApJ, 699, 1403
+\bibitem[Gabriel et~al.(1995)]{GOLF}
+  Gabriel, A.~H., et~al. 1995, Sol.\ Phys., 162, 61
+\bibitem[Grevesse \& Sauval(1998)]{GS98}
+  Grevesse, N., Sauval, A.~J. 1998, Space Sci.\ Rev., 85, 161
+\bibitem[Jermyn et~al.(2023)]{MESA2023}
+  Jermyn, A.~S., et~al. 2023, ApJS, 265, 15
+\bibitem[Kjeldsen et~al.(2008)]{Kjeldsen2008}
+  Kjeldsen, H., Bedding, T.~R., Christensen-Dalsgaard, J. 2008, ApJ, 683, L175
+\bibitem[Paxton et~al.(2011)]{MESA2011}
+  Paxton, B., et~al. 2011, ApJS, 192, 3
+\bibitem[Townsend \& Teitler(2013)]{GYRE}
+  Townsend, R.~H.~D., Teitler, S.~A. 2013, MNRAS, 435, 3406
+\end{thebibliography}
+
+\end{document}
